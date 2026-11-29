@@ -1,0 +1,4 @@
+time_ms,distance_cm,expected
+0,-5,INVALID
+50,1000,INVALID
+1000,,INVALID
