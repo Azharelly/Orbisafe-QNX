@@ -1,6 +1,19 @@
 #include "scenario.hpp"   
+#include "validator.hpp"
 #include <iostream>       
 #include <string>          
+
+Expected toExpected(Action action){
+    if(action == Action::Move){
+        return Expected::Move;
+    }
+    else if(action == Action::Slow){
+        return Expected::Slow;
+    }
+    else{
+        return Expected::Stop;
+    }
+}
 
 int main(int argc, char* argv[]) {             
     if (argc < 2) {                            
@@ -18,14 +31,17 @@ int main(int argc, char* argv[]) {
 
     int failures = 0;                        
 
-    for (const Row& row : rows) {              
-        const double distance = std::stod(row.distance_cm);  
-        const Action result = decide(distance);             
+    for (const Row& row : rows) {  
+        const result reading = validateReading(row.distance_cm);
+        Expected obtained = Expected::Invalid;                    
 
-        if (result != row.expected) {          
+        if (reading.reason == reasons::ok) {
+            obtained = toExpected(decide(reading.distance_cm));
+        }
+        if (obtained != row.expected) {
             std::cout << "Mismatch at " << row.time_ms << " ms, distance "
-                      << row.distance_cm << " cm\n";        
-            failures++;                       
+                      << row.distance_cm << " cm\n";
+            failures++;
         }
     }
 

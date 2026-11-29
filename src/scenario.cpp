@@ -39,13 +39,16 @@ while(std::getline (file, line)){
     row.distance_cm = distance_cm;
 
     if(expected == "MOVE"){
-        row.expected =  Action::Move;
+        row.expected =  Expected::Move;
     }
     else if(expected == "SLOW"){
-        row.expected = Action::Slow;
+        row.expected = Expected::Slow;
     }
     else if(expected == "STOP"){
-        row.expected = Action::Stop;
+        row.expected = Expected::Stop;
+    }
+    else if(expected == "INVALID"){
+        row.expected = Expected::Invalid;
     }
     else{
         std::cerr <<"Error: unknown action in " << ruta << ": " << expected << '\n';
