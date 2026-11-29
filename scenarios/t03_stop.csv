@@ -1,0 +1,4 @@
+time_ms,distance_cm,expected
+0,30,STOP
+50,20,STOP
+100,5,STOP

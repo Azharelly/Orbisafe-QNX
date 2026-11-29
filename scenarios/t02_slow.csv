@@ -1,0 +1,4 @@
+time_ms,distance_cm,expected
+0,70,SLOW
+50,50,SLOW
+100,31,SLOW
