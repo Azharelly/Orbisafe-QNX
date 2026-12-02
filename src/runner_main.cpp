@@ -3,18 +3,6 @@
 #include <iostream>       
 #include <string>          
 
-Expected toExpected(Action action){
-    if(action == Action::Move){
-        return Expected::Move;
-    }
-    else if(action == Action::Slow){
-        return Expected::Slow;
-    }
-    else{
-        return Expected::Stop;
-    }
-}
-
 int main(int argc, char* argv[]) {             
     if (argc < 2) {                            
         std::cerr << "Usage: " << argv[0] << " <scenario.csv>\n"; 
@@ -29,16 +17,20 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    Controller controller(State::Move);
+
     int failures = 0;                        
 
     for (const Row& row : rows) {  
-        const result reading = validateReading(row.distance_cm);
-        Expected obtained = Expected::Invalid;                    
+        const result reading = validateReading(row.distance_cm); 
+        
+        controller.onReading(reading, row.time_ms);
 
+        ReadingKind got_reading = ReadingKind::Invalid;
         if (reading.reason == reasons::ok) {
-            obtained = toExpected(decide(reading.distance_cm));
+            got_reading = ReadingKind::Valid;
         }
-        if (obtained != row.expected) {
+        if (got_reading != row.expected_reading ||controller.state() != row.expected_state) {
             std::cout << "Mismatch at " << row.time_ms << " ms, distance "
                       << row.distance_cm << " cm\n";
             failures++;

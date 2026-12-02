@@ -3,13 +3,15 @@
 #include <vector>
 #include <cstdint>
 #include "decision.hpp"
+#include "controller.hpp"
 
-enum class Expected{Move, Slow, Stop, Invalid};
+enum class ReadingKind{Valid, Invalid};
 
 struct Row{
     uint32_t time_ms = 0;
     std::string distance_cm = "";
-    Expected expected = Expected ::Stop;
+    ReadingKind expected_reading = ReadingKind::Invalid;
+    State expected_state = State::SafeMode;
 };
 
 std::vector<Row> readScenario(const std::string& ruta);

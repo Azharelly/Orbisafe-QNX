@@ -28,9 +28,10 @@ while(std::getline (file, line)){
     std::stringstream ss(line);
     std::string time_ms;
     std::string distance_cm;
-    std::string expected;
+    std::string reading;
+    std::string state;
 
-    if(!std::getline(ss, time_ms,',')||!std::getline(ss,distance_cm,',')||!std::getline(ss,expected)){
+    if(!std::getline(ss, time_ms,',')||!std::getline(ss,distance_cm,',')||!std::getline(ss,reading,',')||!std::getline(ss,state)){
         std::cerr <<"Error: bad row in " << ruta << ": " <<line << '\n';
         return {};
     }
@@ -38,20 +39,31 @@ while(std::getline (file, line)){
     row.time_ms = std::stoul(time_ms);
     row.distance_cm = distance_cm;
 
-    if(expected == "MOVE"){
-        row.expected =  Expected::Move;
+    
+if (reading == "VALID") {
+    row.expected_reading = ReadingKind::Valid;
+}
+else if (reading == "INVALID") {
+    row.expected_reading = ReadingKind::Invalid;
+}
+else {
+    std::cerr <<"Error: unknown reading in " << ruta << "; "<<reading << '\n';
+    return{};
+}
+    if(state == "MOVE"){
+        row.expected_state =  State::Move;
     }
-    else if(expected == "SLOW"){
-        row.expected = Expected::Slow;
+    else if(state == "SLOW"){
+        row.expected_state = State::Slow;
     }
-    else if(expected == "STOP"){
-        row.expected = Expected::Stop;
+    else if(state == "STOP"){
+        row.expected_state = State::Stop;
     }
-    else if(expected == "INVALID"){
-        row.expected = Expected::Invalid;
+    else if(state == "SAFE_MODE"){
+        row.expected_state = State::SafeMode;
     }
     else{
-        std::cerr <<"Error: unknown action in " << ruta << ": " << expected << '\n';
+        std::cerr <<"Error: unknown state in " << ruta << ": " << state << '\n';
         return {};
     }
     rows.push_back(row);

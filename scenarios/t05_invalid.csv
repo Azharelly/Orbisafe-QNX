@@ -1,4 +1,5 @@
-time_ms,distance_cm,expected
-0,-5,INVALID
-50,1000,INVALID
-1000,,INVALID
+time_ms,distance_cm,expected_reading,expected_state
+0,100,VALID,MOVE
+50,-5,INVALID,MOVE
+50,1000,INVALID,MOVE
+1000,,INVALID,SAFE_MODE

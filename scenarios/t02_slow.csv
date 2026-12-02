@@ -1,4 +1,4 @@
-time_ms,distance_cm,expected
-0,70,SLOW
-50,50,SLOW
-100,31,SLOW
+time_ms,distance_cm,expected_reading,expected_state
+0,70,VALID,SLOW
+50,50,VALID,SLOW
+100,31,VALID,SLOW
