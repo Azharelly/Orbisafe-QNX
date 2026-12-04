@@ -5,7 +5,7 @@
 #include "decision.hpp"
 #include "controller.hpp"
 
-enum class ReadingKind{Valid, Invalid};
+enum class ReadingKind{Valid, Invalid, Reset};
 
 struct Row{
     uint32_t time_ms = 0;

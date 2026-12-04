@@ -46,6 +46,9 @@ if (reading == "VALID") {
 else if (reading == "INVALID") {
     row.expected_reading = ReadingKind::Invalid;
 }
+else if (reading == "RESET"){
+    row.expected_reading = ReadingKind::Reset;
+}
 else {
     std::cerr <<"Error: unknown reading in " << ruta << "; "<<reading << '\n';
     return{};
