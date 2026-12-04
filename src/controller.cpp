@@ -22,11 +22,24 @@ Action Controller::command() const
     return Action::Stop;
 }
 
+void Controller::onReset()
+{
+    if (state_ == State::SafeMode)
+    {
+        reset_received_ = true;
+    }
+}
+
 void Controller::checkTimeout(std::uint32_t now_ms)
 {
     if (now_ms - last_valid_ms_ > timeout_ms)
     {
-        state_ = State::SafeMode;
+        if (state_ != State::SafeMode)
+        {
+            state_ = State::SafeMode;
+            reset_received_ = false;
+        }
+        valid_count_ = 0;
     }
 }
 
@@ -35,13 +48,23 @@ void Controller::onReading(const result &reading, std::uint32_t now_ms)
     checkTimeout(now_ms);
     if (reading.reason != reasons::ok)
     {
+        if (state_ == State::SafeMode)
+        {
+            valid_count_ = 0;
+        }
         return;
     }
     last_valid_ms_ = now_ms;
 
     if (state_ == State::SafeMode)
     {
-        return;
+        valid_count_++;
+        if (valid_count_ < recovery_readings || !reset_received_)
+        {
+            return;
+        }
+        valid_count_ = 0;
+        reset_received_ = false;
     }
 
     const Action action = decide(reading.distance_cm);
