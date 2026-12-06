@@ -1,9 +1,20 @@
 #pragma once
 #include <cstdint>
+#include <functional>
 #include "decision.hpp"
 #include "validator.hpp"
 
 enum class State{Move, Slow, Stop, SafeMode};
+enum class Cause{ValidFar, ValidMid, ValidNear, Timeout, Recovered};
+
+struct Transition{
+    std::uint32_t time_ms;
+    State from;
+    State to;
+    Cause cause;
+};
+
+using TransitionHandler = std::function<void(const Transition&)>;
 
 class Controller {
 public:
@@ -12,6 +23,7 @@ public:
     void onReading(const result& reading, std::uint32_t now_ms);
     void checkTimeout(std::uint32_t now_ms);
     void onReset();
+    void setTransitionHandler(TransitionHandler handler);
 
     State state() const;
     Action command() const;
@@ -21,9 +33,11 @@ private:
     static constexpr unsigned recovery_readings = 5;
 
     static int severity(State s);
-    
+    void changeState(State to, Cause cause, std::uint32_t now_ms);
+
     State state_;
     std::uint32_t last_valid_ms_ = 0;
     unsigned valid_count_ = 0;
     bool reset_received_ = false;
+    TransitionHandler handler_;
 };

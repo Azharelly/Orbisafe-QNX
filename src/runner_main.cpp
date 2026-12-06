@@ -1,5 +1,7 @@
 #include "scenario.hpp"
 #include "validator.hpp"
+#include "transition_log.hpp"
+#include <fstream>
 #include <iostream>
 #include <string>
 
@@ -7,7 +9,7 @@ int main(int argc, char *argv[])
 {
     if (argc < 2)
     {
-        std::cerr << "Usage: " << argv[0] << " <scenario.csv>\n";
+        std::cerr << "Usage: " << argv[0] << " <scenario.csv> [transitions.csv]\n";
         return 1;
     }
 
@@ -21,7 +23,28 @@ int main(int argc, char *argv[])
     }
 
     Controller controller(State::Move);
+    std::ofstream log_file;
+    if (argc >= 3)
+    {
+        log_file.open(argv[2]);
+        if (!log_file.is_open())
+        {
+            std::cerr << "Error: cannot open " << argv[2] << '\n';
+            return 1;
+        }
+        log_file << "time_ms,from,to,cause\n";
+    }
+    const bool slog_ready = initSlog2();
 
+    controller.setTransitionHandler([&](const Transition &t)
+                                    {
+        if (log_file.is_open()) {
+            log_file << t.time_ms << ',' << stateName(t.from) << ','
+                     << stateName(t.to) << ',' << causeName(t.cause) << '\n';
+        }
+        if (slog_ready) {
+            logSlog2(t);
+        } });
     int failures = 0;
 
     for (const Row &row : rows)

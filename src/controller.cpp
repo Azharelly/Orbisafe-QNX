@@ -22,6 +22,25 @@ Action Controller::command() const
     return Action::Stop;
 }
 
+void Controller::setTransitionHandler(TransitionHandler handler)
+{
+    handler_ = handler;
+}
+
+void Controller::changeState(State to, Cause cause, std::uint32_t now_ms)
+{
+    if (to == state_)
+    {
+        return;
+    }
+    const Transition t{now_ms, state_, to, cause};
+    state_ = to;
+    if (handler_)
+    {
+        handler_(t);
+    }
+}
+
 void Controller::onReset()
 {
     if (state_ == State::SafeMode)
@@ -36,7 +55,7 @@ void Controller::checkTimeout(std::uint32_t now_ms)
     {
         if (state_ != State::SafeMode)
         {
-            state_ = State::SafeMode;
+            changeState(State::SafeMode, Cause::Timeout, now_ms);
             reset_received_ = false;
         }
         valid_count_ = 0;
@@ -57,6 +76,22 @@ namespace
             return State::Stop;
         }
         return State::Stop;
+    }
+
+    Cause causeFor(State s)
+    {
+        switch (s)
+        {
+        case State::Move:
+            return Cause::ValidFar;
+        case State::Slow:
+            return Cause::ValidMid;
+        case State::Stop:
+            return Cause::ValidNear;
+        case State::SafeMode:
+            return Cause::Timeout;
+        }
+        return Cause::Timeout;
     }
 }
 
@@ -94,7 +129,9 @@ void Controller::onReading(const result &reading, std::uint32_t now_ms)
         raised.slow_cm += margin_cm;
         next = toState(decide(reading.distance_cm, raised));
     }
-    state_ = next;
+
+    const Cause cause = (previous == State::SafeMode) ? Cause::Recovered : causeFor(next);
+    changeState(next, cause, now_ms);
 }
 
 int Controller::severity(State s)
