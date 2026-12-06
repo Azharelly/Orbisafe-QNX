@@ -43,6 +43,23 @@ void Controller::checkTimeout(std::uint32_t now_ms)
     }
 }
 
+namespace
+{
+    State toState(Action action)
+    {
+        switch (action)
+        {
+        case Action::Move:
+            return State::Move;
+        case Action::Slow:
+            return State::Slow;
+        case Action::Stop:
+            return State::Stop;
+        }
+        return State::Stop;
+    }
+}
+
 void Controller::onReading(const result &reading, std::uint32_t now_ms)
 {
     checkTimeout(now_ms);
@@ -67,17 +84,31 @@ void Controller::onReading(const result &reading, std::uint32_t now_ms)
         reset_received_ = false;
     }
 
-    const Action action = decide(reading.distance_cm);
-    switch (action)
+    const State previous = state_;
+    State next = toState(decide(reading.distance_cm));
+
+    if (previous != State::SafeMode && severity(next) < severity(previous))
     {
-    case Action::Move:
-        state_ = State::Move;
-        break;
-    case Action::Slow:
-        state_ = State::Slow;
-        break;
-    case Action::Stop:
-        state_ = State::Stop;
-        break;
+        Params raised;
+        raised.stop_cm += margin_cm;
+        raised.slow_cm += margin_cm;
+        next = toState(decide(reading.distance_cm, raised));
     }
+    state_ = next;
+}
+
+int Controller::severity(State s)
+{
+    switch (s)
+    {
+    case State::Move:
+        return 0;
+    case State::Slow:
+        return 1;
+    case State::Stop:
+        return 2;
+    case State::SafeMode:
+        return 3;
+    }
+    return 3;
 }

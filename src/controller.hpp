@@ -16,9 +16,12 @@ public:
     State state() const;
     Action command() const;
 private:
+    static constexpr double margin_cm = 5.0;
     static constexpr std::uint32_t timeout_ms = 200;
     static constexpr unsigned recovery_readings = 5;
 
+    static int severity(State s);
+    
     State state_;
     std::uint32_t last_valid_ms_ = 0;
     unsigned valid_count_ = 0;
