@@ -22,7 +22,7 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    Controller controller(State::Move);
+    Controller controller;
     std::ofstream log_file;
     if (argc >= 3)
     {
