@@ -2,12 +2,23 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <time.h>
 #include <vector>
 #include <sys/neutrino.h>
 #include <sys/iofunc.h>
 #include <sys/dispatch.h>
 #include "messages.hpp"
 #include "scenario.hpp"
+
+constexpr long period_ns = 50L * 1000000L;
+
+static void addNs(struct timespec& t, long ns) {
+    t.tv_nsec += ns;
+    while (t.tv_nsec >= 1000000000L) {
+        t.tv_nsec -= 1000000000L;
+        t.tv_sec++;
+    }
+}
 
 int main(int argc, char* argv[]) {
     if (argc < 2) {
@@ -27,6 +38,10 @@ int main(int argc, char* argv[]) {
         printf("name_open failed: %s\n", strerror(errno));
         return 1;
     }
+
+    const bool periodic = argc >= 3 && std::strcmp(argv[2], "--periodic") == 0;
+    struct timespec next;
+    clock_gettime(CLOCK_MONOTONIC, &next);
 
     int failures = 0;
     std::uint32_t sequence = 0;
@@ -60,6 +75,11 @@ int main(int argc, char* argv[]) {
             printf("Mismatch at %u ms, distance %s cm\n",
                    static_cast<unsigned>(row.time_ms), row.distance_cm.c_str());
             failures++;
+        }
+        
+        if (periodic) {
+            addNs(next, period_ns);
+            clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next, NULL);
         }
     }
 
