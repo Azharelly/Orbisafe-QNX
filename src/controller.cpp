@@ -62,6 +62,27 @@ void Controller::checkTimeout(std::uint32_t now_ms)
     }
 }
 
+void Controller::onDeadline(bool missed, std::uint32_t now_ms)
+{
+    if (!missed)
+    {
+        miss_count_ = 0;
+        return;
+    }
+    miss_count_++;
+    if (miss_count_ < miss_limit)
+    {
+        return;
+    }
+    miss_count_ = 0;
+    if (state_ != State::SafeMode)
+    {
+        changeState(State::SafeMode, Cause::MissLimit, now_ms);
+        valid_count_ = 0;
+        reset_received_ = false;
+    }
+}
+
 namespace
 {
     State toState(Action action)

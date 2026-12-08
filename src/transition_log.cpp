@@ -34,6 +34,8 @@ const char* causeName(Cause c)
         return "TIMEOUT";
     case Cause::Recovered:
         return "RECOVERED";
+    case Cause::MissLimit:
+        return "MISS_LIMIT";
     }
     return "UNKNOWN";
 }

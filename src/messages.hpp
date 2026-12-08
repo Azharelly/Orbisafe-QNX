@@ -12,13 +12,14 @@ constexpr std::uint16_t status_old_sequence = 2;
 
 struct Request{
     std::uint16_t type;
-    std::uint16_t sequence;
-    std::uint16_t timestamp_ms;
+    std::uint32_t sequence;
+    std::uint32_t timestamp_ms;
+    std::uint64_t sent_ns;
     char raw[raw_size];
 };
 
 struct Reply{
-    std::uint16_t sequence;
+    std::uint32_t sequence;
     std::uint16_t status;
     std::uint16_t valid;
     std::uint16_t state;

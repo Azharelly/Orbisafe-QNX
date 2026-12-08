@@ -68,6 +68,7 @@ int main(int argc, char* argv[]) {
         struct timespec sent_at;
         struct timespec received_at;
         clock_gettime(CLOCK_MONOTONIC, &sent_at);
+        request.sent_ns = static_cast<std::uint64_t>(sent_at.tv_sec) * 1000000000ULL + static_cast<std::uint64_t>(sent_at.tv_nsec);
         const long rc = MsgSend(coid, &request, sizeof(request), &reply, sizeof(reply));
         clock_gettime(CLOCK_MONOTONIC, &received_at);
         if (rc == -1) {

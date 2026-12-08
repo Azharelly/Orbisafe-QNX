@@ -4,15 +4,26 @@
 #include <sys/neutrino.h>
 #include <sys/iofunc.h>
 #include <sys/dispatch.h>
+#include <time.h>
 #include "controller.hpp"
 #include "messages.hpp"
 #include "request_handler.hpp"
 #include "transition_log.hpp"
 
+
 union ServerInbox {
     Request request;
     struct _pulse pulse;
 };
+
+constexpr std::uint64_t deadline_ns = 5ULL * 1000000ULL;  // 5 ms
+
+static std::uint64_t nowNs() {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return static_cast<std::uint64_t>(t.tv_sec) * 1000000000ULL
+         + static_cast<std::uint64_t>(t.tv_nsec);
+}
 
 int main() {
     name_attach_t* attach = name_attach(NULL, controller_service, 0);
@@ -56,6 +67,18 @@ int main() {
         }
 
         Reply reply = handler.handle(inbox.request);
+        if (reply.status == status_ok) {
+            const std::uint64_t elapsed_ns = nowNs() - inbox.request.sent_ns;
+            const bool missed = elapsed_ns > deadline_ns;
+            if (missed) {
+                printf("deadline miss: sequence %u, %llu us\n",
+                       static_cast<unsigned>(inbox.request.sequence),
+                       static_cast<unsigned long long>(elapsed_ns / 1000ULL));
+            }
+            controller.onDeadline(missed, inbox.request.timestamp_ms);
+            reply.state = static_cast<std::uint16_t>(controller.state());
+            reply.command = static_cast<std::uint16_t>(controller.command());
+        }
         MsgReply(rcvid, EOK, &reply, sizeof(reply));
     }
 
