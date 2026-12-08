@@ -5,6 +5,8 @@
 #include <sys/iofunc.h>
 #include <sys/dispatch.h>
 #include <time.h>
+#include <cstdlib>
+#include <unistd.h>
 #include "controller.hpp"
 #include "messages.hpp"
 #include "request_handler.hpp"
@@ -25,7 +27,10 @@ static std::uint64_t nowNs() {
          + static_cast<std::uint64_t>(t.tv_nsec);
 }
 
-int main() {
+int main(int argc, char* argv[]) {
+    // Test only (T08): delay <count> messages starting at sequence <from>
+    const unsigned long delay_from = argc >= 3 ? std::strtoul(argv[1], NULL, 10) : 0;
+    const unsigned long delay_count = argc >= 3 ? std::strtoul(argv[2], NULL, 10) : 0;
     name_attach_t* attach = name_attach(NULL, controller_service, 0);
     if (attach == NULL) {
         printf("name_attach failed: %s\n", strerror(errno));
@@ -68,8 +73,12 @@ int main() {
 
         Reply reply = handler.handle(inbox.request);
         if (reply.status == status_ok) {
+            if (inbox.request.sequence >= delay_from && inbox.request.sequence < delay_from + delay_count) {
+                usleep(10000);  // 10 ms, over the deadline
+            }
             const std::uint64_t elapsed_ns = nowNs() - inbox.request.sent_ns;
             const bool missed = elapsed_ns > deadline_ns;
+            
             if (missed) {
                 printf("deadline miss: sequence %u, %llu us\n",
                        static_cast<unsigned>(inbox.request.sequence),
