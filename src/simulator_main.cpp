@@ -20,6 +20,10 @@ static void addNs(struct timespec& t, long ns) {
     }
 }
 
+static long elapsedUs(const struct timespec& from, const struct timespec& to) {
+    return (to.tv_sec - from.tv_sec) * 1000000L + (to.tv_nsec - from.tv_nsec) / 1000L;
+}
+
 int main(int argc, char* argv[]) {
     if (argc < 2) {
         printf("Usage: %s <scenario.csv>\n", argv[0]);
@@ -43,6 +47,9 @@ int main(int argc, char* argv[]) {
     struct timespec next;
     clock_gettime(CLOCK_MONOTONIC, &next);
 
+    const char* latency_path = argc >= 4 ? argv[3] : NULL;
+    std::vector<long> latencies_us;
+
     int failures = 0;
     std::uint32_t sequence = 0;
     for (const Row& row : rows) {
@@ -58,11 +65,17 @@ int main(int argc, char* argv[]) {
         }
 
         Reply reply;
-        if (MsgSend(coid, &request, sizeof(request), &reply, sizeof(reply)) == -1) {
+        struct timespec sent_at;
+        struct timespec received_at;
+        clock_gettime(CLOCK_MONOTONIC, &sent_at);
+        const long rc = MsgSend(coid, &request, sizeof(request), &reply, sizeof(reply));
+        clock_gettime(CLOCK_MONOTONIC, &received_at);
+        if (rc == -1) {
             printf("MsgSend failed: %s\n", strerror(errno));
             failures++;
             break;
         }
+        latencies_us.push_back(elapsedUs(sent_at, received_at));
 
         bool ok = reply.status == status_ok
                && reply.state == static_cast<std::uint16_t>(row.expected_state);
@@ -80,6 +93,17 @@ int main(int argc, char* argv[]) {
         if (periodic) {
             addNs(next, period_ns);
             clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next, NULL);
+        }
+    }
+
+        if (latency_path != NULL) {
+        FILE* out = fopen(latency_path, "w");
+        if (out != NULL) {
+            fprintf(out, "sequence,latency_us\n");
+            for (std::size_t i = 0; i < latencies_us.size(); i++) {
+                fprintf(out, "%u,%ld\n", static_cast<unsigned>(i + 1), latencies_us[i]);
+            }
+            fclose(out);
         }
     }
 
