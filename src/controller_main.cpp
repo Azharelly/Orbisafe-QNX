@@ -7,6 +7,7 @@
 #include <time.h>
 #include <cstdlib>
 #include <unistd.h>
+#include <vector>
 #include "controller.hpp"
 #include "messages.hpp"
 #include "request_handler.hpp"
@@ -27,6 +28,11 @@ static std::uint64_t nowNs() {
     return static_cast<std::uint64_t>(t.tv_sec) * 1000000000ULL
          + static_cast<std::uint64_t>(t.tv_nsec);
 }
+
+struct Sample {
+    std::uint32_t sequence;
+    std::uint64_t latency_us;
+};
 
 int main(int argc, char* argv[]) {
     // Test only (T08): delay <count> messages starting at sequence <from>
@@ -53,6 +59,7 @@ int main(int argc, char* argv[]) {
     bool running = true;
 
     std::uint32_t last_timestamp_ms = 0;
+    std::vector<Sample> samples;
 
     while (running) {
         struct _msg_info info;
@@ -69,6 +76,8 @@ int main(int argc, char* argv[]) {
             printf("MsgReceive failed: %s\n", strerror(errno));
             break;
         }
+
+        const std::uint64_t received_ns = nowNs();
 
         if (rcvid == 0) {
             if (inbox.pulse.code == _PULSE_CODE_DISCONNECT) {
@@ -102,7 +111,23 @@ int main(int argc, char* argv[]) {
             reply.state = static_cast<std::uint16_t>(controller.state());
             reply.command = static_cast<std::uint16_t>(controller.command());
         }
+
+        samples.push_back({inbox.request.sequence, (nowNs() - received_ns) / 1000ULL});
+
         MsgReply(rcvid, EOK, &reply, sizeof(reply));
+    }
+
+    const char* latency_path = std::getenv("LATENCY_CSV");
+    if (latency_path != NULL) {
+        FILE* out = fopen(latency_path, "w");
+        if (out != NULL) {
+            fprintf(out, "sequence,latency_us\n");
+            for (const Sample& s : samples) {
+                fprintf(out, "%u,%llu\n", static_cast<unsigned>(s.sequence),
+                        static_cast<unsigned long long>(s.latency_us));
+            }
+            fclose(out);
+        }
     }
 
     name_detach(attach, 0);
