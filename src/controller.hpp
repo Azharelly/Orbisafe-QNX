@@ -25,6 +25,7 @@ public:
     void checkTimeout(std::uint32_t now_ms);
     void onReset();
     void onDeadline(bool missed, std::uint32_t now_ms);
+    void onSilence(std::uint32_t now_ms);
     void setTransitionHandler(TransitionHandler handler);
 
     State state() const;

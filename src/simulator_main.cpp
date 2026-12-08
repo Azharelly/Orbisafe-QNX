@@ -7,6 +7,8 @@
 #include <sys/neutrino.h>
 #include <sys/iofunc.h>
 #include <sys/dispatch.h>
+#include <cstdlib>
+#include <unistd.h>
 #include "messages.hpp"
 #include "scenario.hpp"
 
@@ -50,6 +52,10 @@ int main(int argc, char* argv[]) {
     const char* latency_path = argc >= 4 ? argv[3] : NULL;
     std::vector<long> latencies_us;
 
+    // Test only: PAUSE_AT=<sequence> stays silent 500 ms before that message
+    const char* pause_env = std::getenv("PAUSE_AT");
+    const unsigned long pause_at = pause_env ? std::strtoul(pause_env, NULL, 10) : 0;
+
     int failures = 0;
     std::uint32_t sequence = 0;
     for (const Row& row : rows) {
@@ -62,6 +68,9 @@ int main(int argc, char* argv[]) {
         } else {
             request.type = msg_reading;
             std::strncpy(request.raw, row.distance_cm.c_str(), raw_size - 1);
+        }
+        if (request.sequence == pause_at) {
+            usleep(500000);  // 500 ms
         }
 
         Reply reply;

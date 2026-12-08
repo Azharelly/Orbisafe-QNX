@@ -49,16 +49,21 @@ void Controller::onReset()
     }
 }
 
+void Controller::onSilence(std::uint32_t now_ms)
+{
+    if (state_ != State::SafeMode)
+    {
+        changeState(State::SafeMode, Cause::Timeout, now_ms);
+        reset_received_ = false;
+    }
+    valid_count_ = 0;
+}
+
 void Controller::checkTimeout(std::uint32_t now_ms)
 {
     if (now_ms - last_valid_ms_ > timeout_ms)
     {
-        if (state_ != State::SafeMode)
-        {
-            changeState(State::SafeMode, Cause::Timeout, now_ms);
-            reset_received_ = false;
-        }
-        valid_count_ = 0;
+        onSilence(now_ms);
     }
 }
 

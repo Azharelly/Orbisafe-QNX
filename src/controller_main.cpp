@@ -19,6 +19,7 @@ union ServerInbox {
 };
 
 constexpr std::uint64_t deadline_ns = 5ULL * 1000000ULL;  // 5 ms
+constexpr std::uint64_t silence_ns = 200ULL * 1000000ULL;  // 200 ms
 
 static std::uint64_t nowNs() {
     struct timespec t;
@@ -50,10 +51,21 @@ int main(int argc, char* argv[]) {
 
     ServerInbox inbox;
     bool running = true;
+
+    std::uint32_t last_timestamp_ms = 0;
+
     while (running) {
         struct _msg_info info;
+        TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_RECEIVE, NULL, &silence_ns, NULL);
         rcvid_t rcvid = MsgReceive(attach->chid, &inbox, sizeof(inbox), &info);
         if (rcvid == -1) {
+            if (errno == ETIMEDOUT) {
+                if (controller.state() != State::SafeMode) {
+                    printf("silence: no message for 200 ms\n");
+                }
+                controller.onSilence(last_timestamp_ms + 200);
+                continue;
+            }
             printf("MsgReceive failed: %s\n", strerror(errno));
             break;
         }
@@ -70,6 +82,8 @@ int main(int argc, char* argv[]) {
             MsgError(rcvid, EBADMSG);
             continue;
         }
+
+        last_timestamp_ms = inbox.request.timestamp_ms;
 
         Reply reply = handler.handle(inbox.request);
         if (reply.status == status_ok) {
