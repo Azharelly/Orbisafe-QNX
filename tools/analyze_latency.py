@@ -1,6 +1,7 @@
 import csv
 import math
 import sys
+import statistics
 
 DEADLINE_US = 5000  #5ms
 
@@ -26,6 +27,7 @@ def main():
     print("count :", len(values))
     print("min   :", min(values), "us")
     print("mean  :", round(sum(values) / len(values)), "us")
+    print("median:", statistics.median(values), "us")
     print("max   :", max(values), "us")
     print("p95   :", percentile_95(values), "us")
     print("over", DEADLINE_US, "us:", missed)
