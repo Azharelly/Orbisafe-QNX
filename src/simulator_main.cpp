@@ -26,6 +26,18 @@ static long elapsedUs(const struct timespec& from, const struct timespec& to) {
     return (to.tv_sec - from.tv_sec) * 1000000L + (to.tv_nsec - from.tv_nsec) / 1000L;
 }
 
+static int reconnect(int coid) {
+    name_close(coid);
+    for (int i = 0; i < 50; i++) {
+        const int new_coid = name_open(controller_service, 0);
+        if (new_coid != -1) {
+            return new_coid;
+        }
+        usleep(100000);
+    }
+    return -1;
+}
+
 int main(int argc, char* argv[]) {
     if (argc < 2) {
         printf("Usage: %s <scenario.csv>\n", argv[0]);
@@ -39,7 +51,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    const int coid = name_open(controller_service, 0);
+    int coid = name_open(controller_service, 0);
     if (coid == -1) {
         printf("name_open failed: %s\n", strerror(errno));
         return 1;
@@ -58,6 +70,8 @@ int main(int argc, char* argv[]) {
     // Test only: PAUSE_AT=<sequence> stays silent 500 ms before that message
     const char* pause_env = std::getenv("PAUSE_AT");
     const unsigned long pause_at = pause_env ? std::strtoul(pause_env, NULL, 10) : 0;
+    const char* kill_env = std::getenv("KILL_AT");
+    const unsigned long kill_at = kill_env ? std::strtoul(kill_env, NULL, 10) : 0;
 
     int failures = 0;
     std::uint32_t sequence = 0;
@@ -76,13 +90,29 @@ int main(int argc, char* argv[]) {
             usleep(500000);  // 500 ms
         }
 
+               if (request.sequence == kill_at) {
+            std::system("slay controller");
+            usleep(200000);
+        }
+
         Reply reply;
         struct timespec sent_at;
         struct timespec received_at;
-        clock_gettime(CLOCK_MONOTONIC, &sent_at);
-        request.sent_ns = static_cast<std::uint64_t>(sent_at.tv_sec) * 1000000000ULL + static_cast<std::uint64_t>(sent_at.tv_nsec);
-        const long rc = MsgSend(coid, &request, sizeof(request), &reply, sizeof(reply));
-        clock_gettime(CLOCK_MONOTONIC, &received_at);
+        long rc = -1;
+        for (int attempt = 0; attempt < 2 && rc == -1; attempt++) {
+            if (attempt == 1) {
+                printf("MsgSend failed: %s, reconnecting\n", strerror(errno));
+                coid = reconnect(coid);
+                if (coid == -1) {
+                    break;
+                }
+                printf("reconnected\n");
+            }
+            clock_gettime(CLOCK_MONOTONIC, &sent_at);
+            request.sent_ns = static_cast<std::uint64_t>(sent_at.tv_sec) * 1000000000ULL + static_cast<std::uint64_t>(sent_at.tv_nsec);
+            rc = MsgSend(coid, &request, sizeof(request), &reply, sizeof(reply));
+            clock_gettime(CLOCK_MONOTONIC, &received_at);
+        }
         if (rc == -1) {
             printf("MsgSend failed: %s\n", strerror(errno));
             failures++;
