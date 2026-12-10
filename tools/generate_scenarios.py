@@ -66,6 +66,11 @@ def loss(rng):
     s.add(rng.randint(90, 400), "SAFE_MODE")
     return s
 
+def long_run(rng):
+    s = Scenario()
+    for _ in range(1000):
+        s.add(rng.randint(90, 400), "MOVE")
+    return s
 
 def main():
     if len(sys.argv) != 3:
@@ -74,9 +79,10 @@ def main():
     folder = Path(sys.argv[2])
     folder.mkdir(parents=True, exist_ok=True)
 
-    for build in (obstacle, oscillation, invalid, loss):
+    builds = [(obstacle, "t09"), (oscillation, "t09"), (invalid, "t09"), (loss, "t09"), (long_run, "r08")]
+    for build, prefix in builds:
         rng = random.Random(f"{seed}-{build.__name__}")
-        path = folder / f"t09_{build.__name__}.csv"
+        path = folder / f"{prefix}_{build.__name__}.csv"
         path.write_text("\n".join(build(rng).rows) + "\n", newline="\n")
         print("written", path)
 

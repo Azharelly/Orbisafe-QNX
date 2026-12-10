@@ -49,6 +49,9 @@ int main(int argc, char* argv[]) {
     struct timespec next;
     clock_gettime(CLOCK_MONOTONIC, &next);
 
+    const struct timespec start = next;
+    long max_late_us = 0;
+
     const char* latency_path = argc >= 4 ? argv[3] : NULL;
     std::vector<long> latencies_us;
 
@@ -103,7 +106,23 @@ int main(int argc, char* argv[]) {
         if (periodic) {
             addNs(next, period_ns);
             clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next, NULL);
+            struct timespec woke;
+            clock_gettime(CLOCK_MONOTONIC, &woke);
+            const long late_us = elapsedUs(next, woke);
+            if (late_us > max_late_us) {
+                max_late_us = late_us;
+            }
         }
+    }
+
+        if (periodic) {
+        struct timespec end;
+        clock_gettime(CLOCK_MONOTONIC, &end);
+        const long expected_ms = static_cast<long>(sequence) * (period_ns / 1000000L);
+        const long elapsed_ms = elapsedUs(start, end) / 1000L;
+        printf("cycles %u, expected %ld ms, elapsed %ld ms, drift %ld ms, max wake-up delay %ld us\n",
+               static_cast<unsigned>(sequence), expected_ms, elapsed_ms,
+               elapsed_ms - expected_ms, max_late_us);
     }
 
         if (latency_path != NULL) {
