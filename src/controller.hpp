@@ -5,7 +5,7 @@
 #include "validator.hpp"
 
 enum class State{Move, Slow, Stop, SafeMode};
-enum class Cause{ValidFar, ValidMid, ValidNear, Timeout, Recovered, MissLimit};
+enum class Cause{ValidFar, ValidMid, ValidNear, Timeout, Recovered, MissLimit, Undefined};
 
 
 struct Transition{
@@ -35,8 +35,8 @@ private:
     static constexpr std::uint32_t timeout_ms = 200;
     static constexpr unsigned recovery_readings = 5;
     static constexpr unsigned miss_limit = 3;
-
     static int severity(State s);
+    static bool isKnown(State s);
     void changeState(State to, Cause cause, std::uint32_t now_ms);
 
     State state_;

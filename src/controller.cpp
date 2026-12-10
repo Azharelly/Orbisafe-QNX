@@ -123,6 +123,12 @@ namespace
 
 void Controller::onReading(const result &reading, std::uint32_t now_ms)
 {
+        if (!isKnown(state_)){
+        changeState(State::SafeMode, Cause::Undefined, now_ms);
+        valid_count_ = 0;
+        reset_received_ = false;
+        return;
+    }
     checkTimeout(now_ms);
     if (reading.reason != reasons::ok)
     {
@@ -174,4 +180,18 @@ int Controller::severity(State s)
         return 3;
     }
     return 3;
+}
+
+
+bool Controller::isKnown(State s)
+{
+    switch (s)
+    {
+    case State::Move:
+    case State::Slow:
+    case State::Stop:
+    case State::SafeMode:
+        return true;
+    }
+    return false;
 }

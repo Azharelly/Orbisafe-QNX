@@ -36,6 +36,8 @@ const char* causeName(Cause c)
         return "RECOVERED";
     case Cause::MissLimit:
         return "MISS_LIMIT";
+    case Cause::Undefined:
+        return "UNDEFINED";
     }
     return "UNKNOWN";
 }
